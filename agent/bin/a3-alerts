@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+// a3-alerts: read-only check for things worth a proactive alert. Prints JSON:
+//   { checkedAt, alerts: [ { key, kind, title, detail } ] }
+// kinds:
+//   urgent_email  unread mail from the last 2 days whose subject looks urgent
+//   meeting_soon  an event starting within the next 60 minutes
+//   deadline      an all-day event named like a deadline ("due", "deadline") within 3 days
+// Each alert has a stable `key`. The scheduled watcher keeps the keys it has already
+// announced (trigger state), so each item is announced once (deadlines once per day left).
+import { gog, parseTsv, calendarId, TZ } from "./a3-lib.mjs";
+
+const now = Date.now();
+const alerts = [];
+const errors = [];
+
+const URGENT_RE = /\b(urgent|asap|time[- ]sensitive|action required|important|today)\b/i;
+const mail = gog(["--readonly", "--gmail-no-send", "--plain", "--enable-commands-exact", "gmail.messages.search",
+  "gmail", "messages", "search", "in:inbox is:unread newer_than:2d", "--max", "25"]);
+if (mail.status !== 0) errors.push("mail");
+for (const m of mail.status === 0 ? parseTsv(mail.stdout) : []) {
+  if (URGENT_RE.test(m.SUBJECT ?? "")) {
+    alerts.push({ key: `mail:${m.ID}`, kind: "urgent_email", title: m.SUBJECT, detail: `from ${m.FROM}, received ${m.DATE}` });
+  }
+}
+
+const cal = gog(["--readonly", "--plain", "--enable-commands-exact", "calendar.events",
+  "calendar", "events", calendarId(), "--tz", TZ, "--from", "now", "--days", "4", "--max", "50"]);
+if (cal.status !== 0) errors.push("calendar");
+for (const e of cal.status === 0 ? parseTsv(cal.stdout) : []) {
+  const start = e.START ?? "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(start)) {
+    // All-day event. Deadline reminder once per remaining day.
+    if (/\b(due|deadline)\b/i.test(e.SUMMARY ?? "")) {
+      const today = new Date(new Date(now).toLocaleString("en-US", { timeZone: TZ })).setHours(0, 0, 0, 0);
+      const [y, mo, d] = start.split("-").map(Number);
+      const daysLeft = Math.round((new Date(y, mo - 1, d).getTime() - today) / 86400000);
+      if (daysLeft >= 0 && daysLeft <= 3) {
+        alerts.push({ key: `deadline:${e.ID}:${daysLeft}`, kind: "deadline", title: e.SUMMARY, detail: `due ${start} (${daysLeft} day${daysLeft === 1 ? "" : "s"} left)` });
+      }
+    }
+    continue;
+  }
+  const t = Date.parse(start);
+  const mins = Math.round((t - now) / 60000);
+  if (Number.isFinite(t) && mins >= 0 && mins <= 60) {
+    alerts.push({ key: `event:${e.ID}:${start}`, kind: "meeting_soon", title: e.SUMMARY, detail: `starts ${start} (in ${mins} min)` });
+  }
+}
+
+process.stdout.write(JSON.stringify({ checkedAt: new Date(now).toISOString(), errors, alerts }) + "\n");

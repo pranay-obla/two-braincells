@@ -1,0 +1,116 @@
+apiVersion: run.googleapis.com/v1
+kind: Instance
+metadata:
+  annotations:
+    run.googleapis.com/client-name: gcloud
+    run.googleapis.com/client-version: 593.0.0
+    run.googleapis.com/ingress: all
+    run.googleapis.com/ingress-status: all
+    run.googleapis.com/invoker-iam-disabled: 'true'
+    run.googleapis.com/operation-id: 37653e34-40b1-4d3d-a050-591e782de1b5
+    run.googleapis.com/ssh-enabled: 'true'
+    serving.knative.dev/creator: <owner account, redacted>
+    serving.knative.dev/lastModifier: <owner account, redacted>
+  creationTimestamp: '2026-11-13T20:23:02.784859Z'
+  generation: 23
+  labels:
+    cloud.googleapis.com/location: us-west1
+    run.googleapis.com/lastUpdatedTime: '2026-11-15T06:05:51.985221Z'
+  name: a3-agent
+  namespace: '124327174012'
+  resourceVersion: AAZgSyhj+T8
+  selfLink: /apis/run.googleapis.com/v1/namespaces/124327174012/instances/a3-agent
+  uid: 26799e41-f41c-4138-ac39-948c1516dbfa
+spec:
+  containers:
+  - env:
+    - name: OLLAMA_TAILNET_HOST
+      value: 100.x.x.x
+    - name: LOCAL_MODEL
+      value: gemma4-a3:e4b
+    - name: A3_MAINTENANCE
+      value: '0'
+    - name: GOG_ACCOUNT
+      value: braincell.one.a3@gmail.com
+    - name: A3_IMAGE_TAG
+      value: v3.7
+    - name: A3_DEPLOY_NONCE
+      value: '1794722751'
+    - name: DISCORD_BOT_TOKEN
+      valueFrom:
+        secretKeyRef:
+          key: latest
+          name: discord-bot-token
+    - name: TAILSCALE_AUTHKEY
+      valueFrom:
+        secretKeyRef:
+          key: latest
+          name: tailscale-authkey
+    - name: OPENCLAW_STORAGE_PASSPHRASE
+      valueFrom:
+        secretKeyRef:
+          key: latest
+          name: openclaw-storage-passphrase
+    - name: GOG_OAUTH_CLIENT_JSON
+      valueFrom:
+        secretKeyRef:
+          key: latest
+          name: gog-oauth-client
+    - name: GOG_KEYRING_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          key: latest
+          name: gog-keyring-password
+    image: us-west1-docker.pkg.dev/my-project/a3/agent:v3.7
+    ports:
+    - containerPort: 8080
+      name: http1
+    resources:
+      limits:
+        cpu: '4'
+        memory: 4Gi
+    startupProbe:
+      failureThreshold: 30
+      httpGet:
+        path: /healthz
+        port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 10
+      timeoutSeconds: 5
+    volumeMounts:
+    - mountPath: /mnt/agent-state
+      name: state
+  restartPolicy: Always
+  sandboxes: {}
+  serviceAccountName: a3-agent@my-project.iam.gserviceaccount.com
+  volumes:
+  - csi:
+      driver: gcsfuse.run.googleapis.com
+      volumeAttributes:
+        bucketName: my-project-agent-state
+        mountOptions: uid=1000,gid=1000,file-mode=600,dir-mode=700
+    name: state
+status:
+  conditions:
+  - lastTransitionTime: '2026-11-15T06:06:45.078491Z'
+    message: Imported container image in 39.77s.
+    status: 'True'
+    type: ContainerReady
+  - lastTransitionTime: '2026-11-15T06:06:45.322800Z'
+    message: Provisioned imported containers.
+    status: 'True'
+    type: ResourcesAvailable
+  - lastTransitionTime: '2026-11-15T06:56:16.718143Z'
+    message: System will retry after 30:00 from lastTransitionTime for polling interval
+    reason: WaitingForOperation
+    severity: Info
+    status: 'True'
+    type: Retry
+  - lastTransitionTime: '2026-11-15T06:06:53.461754Z'
+    message: Started instance in 6.91s.
+    status: 'True'
+    type: Running
+  logUri: https://console.cloud.google.com/logs/viewer?project=my-project&advancedFilter=resource.type%3D%22cloud_run_instance%22%0Aresource.labels.location%3D%22us-west1%22%0Aresource.labels.instance_name%3D%22a3-agent%22
+  observedGeneration: 23
+  urls:
+  - https://a3-agent-124327174012.us-west1.run.app

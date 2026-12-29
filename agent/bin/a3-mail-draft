@@ -1,0 +1,39 @@
+#!/usr/bin/env node
+// a3-mail-draft --to <addr[,addr]> --subject "<subject>" [--reply-to <messageId>] --body "<text>"
+//   (or pipe the body on stdin when --body is absent)
+// --body exists because the agent's exec allowlist permits only the a3-* wrappers, so a
+// pipeline like `printf ... | a3-mail-draft` is denied (found 2026-11-14: drafts failed with
+// "command was denied"). In --body, a literal \n is turned into a line break.
+// Creates a Gmail DRAFT (never sends). Every recipient must be on the recipient
+// allowlist (config/recipient-allowlist.txt), enforced here in code.
+import { readFileSync } from "node:fs";
+import { gogOrFail, parseFlags, fail, audit, allowedRecipients, EMAIL_RE, ID_RE } from "./a3-lib.mjs";
+
+const f = parseFlags(process.argv.slice(2), { values: ["to", "subject", "reply-to", "body"] });
+if (f._.length) fail("unexpected arguments");
+const to = String(f.to ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+const subject = String(f.subject ?? "");
+if (to.length === 0 || to.length > 5) fail("--to needs 1..5 addresses");
+if (!subject || subject.length > 200 || /[\r\n]/.test(subject)) fail("--subject is required, single line, max 200 chars");
+if (f["reply-to"] && !ID_RE.test(f["reply-to"])) fail("invalid --reply-to message id");
+
+const allowed = allowedRecipients();
+const bad = to.filter((a) => !EMAIL_RE.test(a) || !allowed.has(a.toLowerCase()));
+if (bad.length) {
+  audit("draft_refused", { severity: "WARNING", reason: "recipient_not_allowlisted", refused: bad.length });
+  fail(`recipient not on the allowlist: ${bad.join(", ")} (drafts may only go to: ${[...allowed].join(", ")})`, 3);
+}
+
+const body = f.body !== undefined ? String(f.body).replace(/\\n/g, "\n") : readFileSync(0, "utf8");
+if (!body.trim() || body.length > 20000) fail("body is required (--body \"<text>\" or stdin), max 20000 chars");
+
+const args = [
+  "--gmail-no-send", "--json",
+  "--enable-commands-exact", "gmail.drafts.create",
+  "gmail", "drafts", "create", "--to", to.join(","), "--subject", subject, "--body-file", "-",
+];
+if (f["reply-to"]) args.push("--reply-to-message-id", f["reply-to"]);
+const out = gogOrFail(args, { input: body });
+audit("draft_created", { recipients: to.map((a) => a.toLowerCase()), subjectChars: subject.length, bodyChars: body.length });
+process.stdout.write(out);
+process.stdout.write("\nDraft saved, NOT sent. Sending needs Braincell One's explicit approval (a3-mail-send <draftId>).\n");

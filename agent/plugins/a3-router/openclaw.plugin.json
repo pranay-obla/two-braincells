@@ -1,0 +1,19 @@
+{
+  "id": "a3-router",
+  "name": "Two Braincells Hybrid Router",
+  "description": "Routes each agent turn to local Gemma 4 or the cloud model chain by task properties, and logs every decision.",
+  "activation": { "onStartup": true },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "localProvider": { "type": "string" },
+      "localModel": { "type": "string" },
+      "localStatusUrl": { "type": "string" },
+      "rateLimitFlagFile": { "type": "string" },
+      "longContextChars": { "type": "integer", "minimum": 1 },
+      "simpleMaxChars": { "type": "integer", "minimum": 1 },
+      "rateLimitCooldownSec": { "type": "integer", "minimum": 0 }
+    }
+  }
+}

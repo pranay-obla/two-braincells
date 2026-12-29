@@ -1,0 +1,30 @@
+#!/usr/bin/env node
+// a3-cal-events [--today | --tomorrow | --week | --days N] [--from <when> --to <when>]
+// Read-only: events on the shared test calendar, shown in Pacific time
+// (TSV: ID START END SUMMARY). The calendar is shared read-only, so nothing can be edited.
+import { gogOrFail, parseFlags, fail, calendarId, TZ } from "./a3-lib.mjs";
+
+const f = parseFlags(process.argv.slice(2), { values: ["days", "from", "to"], bools: ["today", "tomorrow", "week"] });
+if (f._.length) fail("unexpected arguments");
+const WHEN_RE = /^(now|today|tomorrow|monday|\d{4}-\d{2}-\d{2}(T[0-9:.]+(Z|[+-]\d{2}:\d{2}))?)$/;
+const range = [];
+if (f.today) range.push("--today");
+else if (f.tomorrow) range.push("--tomorrow");
+else if (f.week) range.push("--week");
+if (f.days) {
+  const d = Number(f.days);
+  if (!Number.isInteger(d) || d < 1 || d > 14) fail("--days must be 1..14");
+  range.push("--days", String(d));
+}
+for (const k of ["from", "to"]) {
+  if (f[k] === undefined) continue;
+  if (!WHEN_RE.test(f[k])) fail(`invalid --${k}`);
+  range.push(`--${k}`, f[k]);
+}
+if (range.length === 0) range.push("--days", "2");
+
+process.stdout.write(gogOrFail([
+  "--readonly", "--plain",
+  "--enable-commands-exact", "calendar.events",
+  "calendar", "events", calendarId(), "--tz", TZ, "--max", "50", ...range,
+]));

@@ -1,0 +1,23 @@
+# Allow-list: ignore everything at the top level, then let in only the project files.
+# A new file at the top level stays out of git until it is added here on purpose,
+# so credentials and private notes can't be committed by accident.
+/*
+!/.gitignore
+!/README.md
+!/.env.example
+!/agent/
+!/docs/
+!/local/
+!/test-data/
+
+# Never commit these, wherever they appear (private notes at the top level are
+# already kept out by the allow-list above)
+.DS_Store
+.env
+*.env.local
+client_secret_*.json
+*backup-codes*
+*Backup-codes*
+*.mp4
+*.zip
+node_modules/

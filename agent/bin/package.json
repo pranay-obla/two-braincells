@@ -1,0 +1,6 @@
+{
+  "name": "a3-bin",
+  "private": true,
+  "description": "Wrapper commands the agent is allowed to run (see a3-lib.mjs).",
+  "type": "module"
+}

@@ -1,0 +1,151 @@
+// Agent settings, applied at image BUILD time with `openclaw config patch` (Dockerfile).
+// No secrets here: tokens and passphrases are env references that Secret Manager
+// fills in at runtime.
+{
+  gateway: {
+    mode: "local",
+    // The gateway listens on the container's loopback only. Tailscale Serve
+    // publishes it on the tailnet as https://a3-cloud-agent.<tailnet>.ts.net
+    bind: "loopback",
+    port: 18789,
+    tailscale: { mode: "serve" },
+    // Tailnet identity (you, and anyone you share the machine with) can
+    // open the dashboard without a token. The tailnet policy only lets
+    // members and shared users reach this machine on tcp:443.
+    auth: { allowTailscale: true },
+    controlUi: { allowedOrigins: ["https://a3-cloud-agent.taildde2d1.ts.net"] },
+  },
+
+  channels: {
+    discord: {
+      enabled: true,
+      token: { source: "env", provider: "default", id: "DISCORD_BOT_TOKEN" },
+      // Only my Discord account may DM the bot, and only in my private server.
+      dmPolicy: "allowlist",
+      allowFrom: ["1571229836146515969"],
+      groupPolicy: "allowlist",
+      guilds: {
+        "1570643862081241212": { requireMention: false, users: ["1571229836146515969"] },
+      },
+      // Discord shows approval buttons only when it has a resolved approver. Without this,
+      // OpenClaw treats the Discord surface as "disabled" and cancels every plugin approval
+      // instantly (v3.6: send_approval_resolved "cancelled" 2 ms after the request).
+      // Approvers = my account only; cards go to my DM. Exec itself stays allowlist-only.
+      execApprovals: { enabled: true, approvers: ["1571229836146515969"], target: "dm" },
+    },
+  },
+
+  // Human approval prompts (email sends from the a3-guard plugin) go to my Discord DM
+  // as Allow once / Deny buttons. No approval route = the send is blocked.
+  approvals: {
+    plugin: {
+      enabled: true,
+      mode: "targets",
+      agentFilter: ["main"],
+      targets: [{ channel: "discord", to: "user:1571229836146515969" }],
+    },
+  },
+
+  models: {
+    providers: {
+      // Native Ollama API (no /v1). The base URL is the sidecar forwarder,
+      // which carries the traffic over Tailscale to the laptop.
+      ollama: {
+        baseUrl: "http://127.0.0.1:11435",
+        api: "ollama",
+        apiKey: "ollama-local", // client placeholder, not a real credential
+        timeoutSeconds: 300,     // cold local turns can take minutes
+        models: [
+          {
+            id: "gemma4-a3:e4b",
+            name: "gemma4-a3:e4b",
+            contextWindow: 32768,
+            contextTokens: 32768,
+            params: { keep_alive: "30m", think: false },
+          },
+        ],
+      },
+    },
+  },
+
+  agents: {
+    defaults: {
+      // Cloud failover chain (ChatGPT OAuth): sol first, then astra, then luna
+      // (changed from astra-first on 2026-11-14). Task-based local/cloud routing is
+      // done separately by the a3-router plugin.
+      model: {
+        primary: "openai/gpt-6-sol",
+        fallbacks: ["openai/gpt-6-astra", "openai/gpt-6-luna"],
+      },
+      // Per-model settings (not an allowlist).
+      //  - "openai/gpt-6-astra": {} is what the cloud ChatGPT sign-in added (it was the
+      //    default then); kept, with sol added, because restore keeps the image's config.
+      //  - "openai/*" runs ChatGPT models on OpenClaw's own runtime instead of the
+      //    Codex app-server, which refuses to run while tools.exec.mode is "deny"
+      //    (cloud test, 2026-11-14). OpenClaw's runtime also keeps our router and
+      //    approval hooks (before_model_resolve, before_tool_call) in charge.
+      models: {
+        "openai/gpt-6-sol": {},
+        "openai/gpt-6-astra": {},
+        "openai/*": { agentRuntime: { id: "openclaw" } },
+      },
+      // Utility model: short internal tasks only (session titles, recaps), never the
+      // replies. The provider default, gpt-5.6-luna, returned 403 "reasoning level
+      // isn't available" on my ChatGPT workspace. Pinned to sol, the same as the primary
+      // (my choice, 2026-11-14).
+      utilityModel: "openai/gpt-6-sol",
+      // No background model turns until scheduling is designed deliberately.
+      heartbeat: { every: "0m" },
+      // No automatic memory writes before compaction: memory changes only
+      // through deliberate writers (single-writer design).
+      compaction: { memoryFlush: { enabled: false } },
+    },
+  },
+
+  plugins: {
+    // Exclusive allowlist: only these plugins load. v2.2 auto-enabled 16 (browser,
+    // canvas, cua-computer, xai, anthropic, talk-voice, github, ...), which slowed
+    // startup on 1 vCPU and widened what the agent could do. Add ids deliberately.
+    //   openai: ChatGPT OAuth models (on OpenClaw's runtime, see agents.defaults.models);
+    //   ollama: laptop Gemma; discord: the channel; memory-core: workspace memory.
+    // codex removed in v2.5: unused once openai/* runs on OpenClaw's runtime, and in the
+    // cloud it failed to load and stalled the model catalog for 180 s, burning CPU.
+    //   a3-router: hybrid routing; a3-guard: human approval for every email send.
+    allow: ["openai", "ollama", "discord", "memory-core", "a3-router", "a3-guard"],
+    // Our own plugins (agent/plugins/*), copied into the image.
+    load: { paths: ["/app/plugins/a3-router", "/app/plugins/a3-guard"] },
+    entries: {
+      // Needs conversation access: before_model_resolve and before_agent_run read the prompt.
+      // Its defaults match this deployment (sidecar /local status, bucket rate-limit flag).
+      "a3-router": { enabled: true, hooks: { allowConversationAccess: true }, config: {} },
+      // before_tool_call needs no conversation access.
+      "a3-guard": { enabled: true, config: {} },
+      // "Dreaming" rewrites MEMORY.md on a nightly job: a second, unattended
+      // memory writer. Off until the memory design accounts for it.
+      "memory-core": { config: { dreaming: { enabled: false } } },
+    },
+  },
+
+  // Encrypted backups go to LOCAL disk; entrypoint.sh copies them to the bucket. The passphrase
+  // comes from Secret Manager via an env reference.
+  storage: {
+    locations: {
+      agentstate: {
+        provider: "filesystem",
+        settings: { path: "/home/node/.openclaw-backups" },
+        encryption: {
+          passphrase: { source: "env", provider: "default", id: "OPENCLAW_STORAGE_PASSPHRASE" },
+        },
+      },
+    },
+  },
+
+  tools: {
+    // Allowlist only: the agent may run exactly the six /app/bin/a3-* wrappers listed in
+    // config/exec-approvals.json5 (applied at boot); everything else is denied without a
+    // prompt. host "gateway": run in this container (no remote nodes).
+    exec: { mode: "allowlist", host: "gateway" },
+    // Web search: OpenAI hosted search through the ChatGPT sign-in (provider unset =
+    // "auto"); verified on the laptop 2026-11-14, no API key needed.
+  },
+}

@@ -1,0 +1,63 @@
+gs://my-project-agent-state/:
+
+gs://my-project-agent-state/backups-root/:
+         0  2026-11-13T22:20:25Z  gs://my-project-agent-state/backups-root/
+       236  2026-11-13T23:34:34Z  gs://my-project-agent-state/backups-root/openclaw-storage.json
+
+gs://my-project-agent-state/backups-root/backups/:
+         0  2026-11-13T23:50:41Z  gs://my-project-agent-state/backups-root/backups/
+
+gs://my-project-agent-state/backups-root/backups/a3-agent/:
+         0  2026-11-13T23:50:41Z  gs://my-project-agent-state/backups-root/backups/a3-agent/
+   2008377  2026-11-15T23:58:52Z  gs://my-project-agent-state/backups-root/backups/a3-agent/20261115T235849Z-766e602a.tar.gz
+   2682032  2026-11-16T23:53:07Z  gs://my-project-agent-state/backups-root/backups/a3-agent/20261116T235304Z-643eed45.tar.gz
+   3072460  2026-11-17T06:40:48Z  gs://my-project-agent-state/backups-root/backups/a3-agent/20261117T064045Z-de8132e6.tar.gz
+       284  2026-11-13T23:50:42Z  gs://my-project-agent-state/backups-root/backups/a3-agent/owner.json
+
+gs://my-project-agent-state/control/:
+         0  2026-11-14T04:21:44Z  gs://my-project-agent-state/control/
+
+gs://my-project-agent-state/logs/:
+         0  2026-11-13T20:23:57Z  gs://my-project-agent-state/logs/
+
+gs://my-project-agent-state/tailscale/:
+         0  2026-11-13T20:23:57Z  gs://my-project-agent-state/tailscale/
+     15989  2026-11-13T20:24:01Z  gs://my-project-agent-state/tailscale/derpmap.cached.json
+      2739  2026-11-15T06:07:41Z  gs://my-project-agent-state/tailscale/tailscaled.state
+
+gs://my-project-agent-state/tailscale/certs/:
+         0  2026-11-13T23:38:09Z  gs://my-project-agent-state/tailscale/certs/
+      4857  2026-11-13T23:38:46Z  gs://my-project-agent-state/tailscale/certs/a3-cloud-agent.taildde2d1.ts.net.crt
+       227  2026-11-13T23:38:46Z  gs://my-project-agent-state/tailscale/certs/a3-cloud-agent.taildde2d1.ts.net.key
+       227  2026-11-13T23:38:09Z  gs://my-project-agent-state/tailscale/certs/acme-account.key.pem
+
+gs://my-project-agent-state/tailscale/dns-cache/:
+         0  2026-11-13T20:23:58Z  gs://my-project-agent-state/tailscale/dns-cache/
+       325  2026-11-15T06:06:56Z  gs://my-project-agent-state/tailscale/dns-cache/dns-controlplane.tailscale.com.json
+
+gs://my-project-agent-state/tailscale/files/:
+         0  2026-11-13T20:24:00Z  gs://my-project-agent-state/tailscale/files/
+
+gs://my-project-agent-state/tailscale/files/a3-cloud-agent.taildde2d1.ts.net-uid-3784981072364984/:
+         0  2026-11-13T20:24:00Z  gs://my-project-agent-state/tailscale/files/a3-cloud-agent.taildde2d1.ts.net-uid-3784981072364984/
+
+gs://my-project-agent-state/tailscale/profile-data/:
+         0  2026-11-13T20:24:00Z  gs://my-project-agent-state/tailscale/profile-data/
+
+gs://my-project-agent-state/tailscale/profile-data/9c7a/:
+         0  2026-11-13T20:24:00Z  gs://my-project-agent-state/tailscale/profile-data/9c7a/
+
+gs://my-project-agent-state/tailscale/profile-data/9c7a/favorites/:
+         0  2026-11-13T20:24:00Z  gs://my-project-agent-state/tailscale/profile-data/9c7a/favorites/
+         2  2026-11-13T20:24:00Z  gs://my-project-agent-state/tailscale/profile-data/9c7a/favorites/6661766f7269746573
+
+gs://my-project-agent-state/tailscale/profile-data/9c7a/netmap-cache/:
+         0  2026-11-13T20:24:01Z  gs://my-project-agent-state/tailscale/profile-data/9c7a/netmap-cache/
+
+gs://my-project-agent-state/tailscale/profile-data/9c7a/service-client-prefs/:
+         0  2026-11-13T20:24:00Z  gs://my-project-agent-state/tailscale/profile-data/9c7a/service-client-prefs/
+         2  2026-11-13T20:24:00Z  gs://my-project-agent-state/tailscale/profile-data/9c7a/service-client-prefs/736572766963652d636c69656e742d7072656673
+
+gs://my-project-agent-state/workspace/:
+         0  2026-11-13T20:23:57Z  gs://my-project-agent-state/workspace/
+TOTAL: 29 objects, 7787757 bytes (7.43MiB)

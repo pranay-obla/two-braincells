@@ -1,0 +1,39 @@
+#!/bin/sh
+# a3-cron-sync: register the scheduled jobs if they don't exist yet (idempotent).
+# ADMIN tool: run over SSH as node (see the runbook). Not on the agent's exec allowlist.
+# Jobs live in OpenClaw's state database, which is in the encrypted backups, so they
+# survive restarts; re-running this never creates duplicates.
+#   a3-cron-sync           add missing jobs, then list them
+#   a3-cron-sync --replace remove the three jobs and add them again (after editing prompts)
+set -eu
+TZ_NAME="America/Los_Angeles"
+TO="user:1571229836146515969"     # Braincell One's Discord DM
+JOBS=/app/config/jobs
+# Alerts run at :07/:22/:37/:52 so they never start together with the 9:00/17:00 jobs
+# (two turns at once OOM-killed the 2 GiB container at 9:00 AM Nov 14).
+
+existing="$(openclaw automations list --json 2>/dev/null || true)"
+has() { printf '%s' "$existing" | grep -q "\"$1\""; }
+
+if [ "${1:-}" = "--replace" ]; then
+  for n in a3-morning-briefing a3-eod-recap a3-proactive-alerts; do
+    id="$(printf '%s' "$existing" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);const a=Array.isArray(j)?j:(j.jobs??j.automations??[]);const m=a.find(x=>x.name===process.argv[1]);if(m)console.log(m.id??m.jobId??"")}catch{}})' "$n")"
+    [ -n "$id" ] && openclaw automations rm "$id" >/dev/null && echo "removed: $n"
+  done
+  existing=""
+fi
+
+add_job() {
+  name="$1"; shift
+  if has "$name"; then echo "exists: $name"; return; fi
+  openclaw automations add --name "$name" --tz "$TZ_NAME" --exact --session isolated \
+    --announce --channel discord --to "$TO" "$@" >/dev/null
+  echo "added: $name"
+}
+
+add_job a3-morning-briefing --cron "0 9 * * *"  --timeout-seconds 600 --message "$(cat "$JOBS/morning-briefing.md")"
+add_job a3-eod-recap        --cron "0 17 * * *" --timeout-seconds 600 --message "$(cat "$JOBS/eod-recap.md")"
+add_job a3-proactive-alerts --cron "7-59/15 * * * *" --timeout-seconds 300 \
+  --trigger-script "$JOBS/alerts-trigger.js" --message "$(cat "$JOBS/alert.md")"
+
+openclaw automations list

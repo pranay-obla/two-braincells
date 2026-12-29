@@ -1,0 +1,8 @@
+{
+  "name": "a3-router",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Two Braincells: task-aware hybrid routing between ChatGPT (cloud) and Gemma 4 on the laptop (local).",
+  "type": "module",
+  "openclaw": { "extensions": ["./index.js"] }
+}

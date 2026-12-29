@@ -1,0 +1,14 @@
+creation_time: 2026-11-07T04:25:42+0000
+default_storage_class: STANDARD
+generation: 1794025541953441841
+location: US-WEST1
+location_type: region
+metageneration: 2
+name: my-project-agent-state
+public_access_prevention: enforced
+soft_delete_policy:
+  effectiveTime: '2026-11-07T04:25:42.265000+00:00'
+  retentionDurationSeconds: '604800'
+storage_url: gs://my-project-agent-state/
+uniform_bucket_level_access: true
+update_time: 2026-11-07T04:26:05+0000

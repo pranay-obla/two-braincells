@@ -1,0 +1,14 @@
+{
+  "id": "a3-guard",
+  "name": "Two Braincells Send Guard",
+  "description": "Every email send needs a human's Allow once in Discord; scheduled jobs can never send; exec calls can't bypass the wrappers.",
+  "activation": { "onStartup": true },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "sendCommand": { "type": "string" },
+      "approvalTimeoutMs": { "type": "integer", "minimum": 10000 }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+# Only these files are uploaded to Cloud Build. Never upload secrets or local state.
+*
+!Dockerfile
+!entrypoint.sh
+!sidecar.mjs
+!config/
+!config/**
+!plugins/
+!plugins/**
+!workspace/
+!workspace/**
+!bin/
+!bin/**

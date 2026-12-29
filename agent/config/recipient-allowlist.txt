@@ -1,0 +1,3 @@
+# Recipient allowlist for drafts and sends (enforced in agent/bin/a3-mail-draft and
+# a3-mail-send). One address per line. Only the synthetic test contact is allowed.
+braincell.two.a3@gmail.com

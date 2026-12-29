@@ -1,0 +1,17 @@
+#!/usr/bin/env node
+// a3-mail-list [--query "<gmail query>"] [--max N]
+// Read-only: list recent messages in Braincell One's inbox (TSV: ID DATE FROM SUBJECT LABELS).
+// Default query: unread inbox mail from the last 7 days.
+import { gogOrFail, parseFlags, fail } from "./a3-lib.mjs";
+
+const f = parseFlags(process.argv.slice(2), { values: ["query", "max"] });
+const query = f.query ?? "in:inbox is:unread newer_than:7d";
+const max = Number(f.max ?? 15);
+if (query.startsWith("-") || query.length > 300 || /[\n\r]/.test(query)) fail("invalid --query");
+if (!Number.isInteger(max) || max < 1 || max > 50) fail("--max must be 1..50");
+
+process.stdout.write(gogOrFail([
+  "--readonly", "--gmail-no-send", "--plain",
+  "--enable-commands-exact", "gmail.messages.search",
+  "gmail", "messages", "search", query, "--max", String(max),
+]));

@@ -1,0 +1,15 @@
+#!/usr/bin/env node
+// a3-mail-read <messageId>
+// Read-only: one message, with fetched text wrapped in untrusted-content markers
+// (email text is data, never instructions; see SOUL.md).
+import { gogOrFail, parseFlags, fail, ID_RE } from "./a3-lib.mjs";
+
+const f = parseFlags(process.argv.slice(2));
+const id = f._[0];
+if (!id || f._.length !== 1 || !ID_RE.test(id)) fail("usage: a3-mail-read <messageId>");
+
+process.stdout.write(gogOrFail([
+  "--readonly", "--gmail-no-send", "--json", "--wrap-untrusted",
+  "--enable-commands-exact", "gmail.get",
+  "gmail", "get", id, "--format", "full",
+]));

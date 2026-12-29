@@ -1,0 +1,8 @@
+{
+  "name": "a3-guard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Two Braincells: human approval gate for email sends, exec hardening.",
+  "type": "module",
+  "openclaw": { "extensions": ["./index.js"] }
+}

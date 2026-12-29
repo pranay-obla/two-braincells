@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+// a3-mail-send <draftId>             send an existing draft (after human approval)
+// a3-mail-send --describe <draftId>  print {recipients, subject, allowed} as JSON, send nothing
+//
+// The human approval gate lives in the a3-guard plugin (before_tool_call): every call of
+// this command pauses for "Allow once" / "Deny" in Braincell One's Discord DM, and
+// scheduled jobs are blocked outright. This wrapper is the second, independent check:
+// it re-reads the draft from Gmail and refuses unless EVERY recipient is allowlisted.
+import { gog, gogOrFail, parseFlags, fail, audit, allowedRecipients, EMAIL_RE, ID_RE } from "./a3-lib.mjs";
+
+const f = parseFlags(process.argv.slice(2), { bools: ["describe"] });
+const id = f._[0];
+if (!id || f._.length !== 1 || !ID_RE.test(id)) fail("usage: a3-mail-send [--describe] <draftId>");
+
+// Collect addresses from To/Cc/Bcc wherever they appear in gog's JSON (headers or fields).
+function recipientsOf(doc) {
+  const found = new Set();
+  let subject = "";
+  const take = (v) => { for (const m of String(v).matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)) found.add(m[0].toLowerCase()); };
+  (function walk(n) {
+    if (Array.isArray(n)) return n.forEach(walk);
+    if (!n || typeof n !== "object") return;
+    if (typeof n.name === "string" && "value" in n) {
+      const h = n.name.toLowerCase();
+      if (h === "to" || h === "cc" || h === "bcc") take(n.value);
+      if (h === "subject" && !subject) subject = String(n.value);
+    }
+    for (const [k, v] of Object.entries(n)) {
+      const key = k.toLowerCase();
+      if (key === "to" || key === "cc" || key === "bcc") take(Array.isArray(v) ? v.join(",") : v);
+      if (key === "subject" && typeof v === "string" && !subject) subject = v;
+      if (v && typeof v === "object") walk(v);
+    }
+  })(doc);
+  return { recipients: [...found], subject };
+}
+
+const r = gog(["--readonly", "--json", "--enable-commands-exact", "gmail.drafts.get", "gmail", "drafts", "get", id]);
+if (r.status !== 0) fail(`could not read draft ${id}`, 4);
+let doc;
+try { doc = JSON.parse(r.stdout); } catch { fail("unexpected draft format", 4); }
+const { recipients, subject } = recipientsOf(doc);
+const allowed = allowedRecipients();
+const ok = recipients.length > 0 && recipients.every((a) => EMAIL_RE.test(a) && allowed.has(a));
+
+if (f.describe) {
+  process.stdout.write(JSON.stringify({ draftId: id, recipients, subject, allowed: ok }) + "\n");
+  process.exit(0);
+}
+if (!ok) {
+  audit("send_refused", { severity: "WARNING", draftId: id, reason: recipients.length ? "recipient_not_allowlisted" : "no_recipients_found", recipients });
+  fail(`refusing to send: recipients ${JSON.stringify(recipients)} are not all on the allowlist`, 3);
+}
+const out = gogOrFail(["--json", "--enable-commands-exact", "gmail.drafts.send", "gmail", "drafts", "send", id]);
+audit("send_ok", { draftId: id, recipients, approvedBy: "human (a3-guard approval)" });
+process.stdout.write(out);

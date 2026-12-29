@@ -1,0 +1,25 @@
+// Host exec approvals (applied at every boot by entrypoint.sh with
+// `openclaw approvals set --file`). Together with tools.exec.mode = "allowlist" in
+// openclaw.patch.json5, the agent can run ONLY these six wrapper scripts, nothing else:
+// no shell, no interpreters, no raw gog. Misses are denied without prompting.
+// Sends additionally need a human "Allow once" from the a3-guard plugin.
+{
+  version: 1,
+  defaults: { security: "deny", ask: "off", askFallback: "deny", autoAllowSkills: false },
+  agents: {
+    main: {
+      security: "allowlist",
+      ask: "off",
+      askFallback: "deny",
+      autoAllowSkills: false,
+      allowlist: [
+        { pattern: "/app/bin/a3-mail-list" },
+        { pattern: "/app/bin/a3-mail-read" },
+        { pattern: "/app/bin/a3-mail-draft" },
+        { pattern: "/app/bin/a3-mail-send" },
+        { pattern: "/app/bin/a3-cal-events" },
+        { pattern: "/app/bin/a3-alerts" },
+      ],
+    },
+  },
+}
